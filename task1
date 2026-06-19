@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image Gallery</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: #003e42;
+  color: #000000;
+  min-height: 100vh;
+}
+
+    header {
+      text-align: center;
+      padding: 2.5rem 1rem 1rem;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #e0aaff;
+    }
+
+    header p {
+      color: #aaa;
+      margin-top: 0.4rem;
+      font-size: 0.95rem;
+    }
+
+    .filter-bar {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 1.5rem 1rem;
+    }
+
+    .filter-btn {
+      padding: 7px 20px;
+      border: 2px solid #00e67a;
+      border-radius: 25px;
+      background: transparent;
+      color: #ff0000;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      letter-spacing: 1px;
+    }
+
+    .filter-btn:hover, .filter-btn.active {
+      background: #03c7ce;
+      color: #fff;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 18px;
+      padding: 1rem 2rem 3rem;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    .gallery-item {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      aspect-ratio: 4/3;
+      background: #16213e;
+      border: 1px solid #2a2a4a;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .gallery-item:hover {
+      transform: translateY(-6px) scale(1.02);
+      box-shadow: 0 12px 30px rgb(252, 3, 3);
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s ease;
+    }
+
+    .gallery-item:hover img {
+      transform: scale(1.08);
+    }
+
+    .gallery-item .overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(154, 247, 47, 0.75) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      display: flex;
+      align-items: flex-end;
+      padding: 14px;
+    }
+
+    .gallery-item:hover .overlay {
+      opacity: 1;
+    }
+
+    .overlay-text {
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .overlay-text span {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: #ddd;
+      margin-top: 2px;
+    }
+
+    .badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(247, 47, 47, 0.85);
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+      text-transform: capitalize;
+    }
+
+    .gallery-item.hidden {
+      display: none;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 10, 20, 0.92);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .lightbox.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .lightbox img {
+      max-width: 90vw;
+      max-height: 78vh;
+      border-radius: 12px;
+      object-fit: contain;
+      box-shadow: 0 0 50px rgba(247, 47, 47, 0.5);
+      display: block;
+    }
+
+    @keyframes slideInRight {
+      from { transform: translateX(100px); opacity: 0; }
+      to   { transform: translateX(0);     opacity: 1; }
+    }
+
+    @keyframes slideInLeft {
+      from { transform: translateX(-100px); opacity: 0; }
+      to   { transform: translateX(0);      opacity: 1; }
+    }
+
+    .lightbox img.slide-right {
+      animation: slideInRight 0.35s ease forwards;
+    }
+
+    .lightbox img.slide-left {
+      animation: slideInLeft 0.35s ease forwards;
+    }
+
+    .lightbox-info {
+      margin-top: 1rem;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: transform 0.4s ease 0.15s, opacity 0.4s ease 0.15s;
+    }
+
+    .lightbox.active .lightbox-info {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .lightbox-info h3 { font-size: 1.1rem; color: #e0aaff; }
+    .lightbox-info p  { font-size: 0.85rem; color: #aaa; margin-top: 4px; }
+
+    .lb-btn {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(0, 153, 255, 0.7);
+      border: none;
+      color: #fff;
+      font-size: 1.8rem;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .lb-btn:hover {
+      background: #0084ff;
+      transform: translateY(-50%) scale(1.1);
+    }
+
+    #lb-prev { left: 16px; }
+    #lb-next { right: 16px; }
+
+    #lb-close {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      background: transparent;
+      border: 2px solid #e70000;
+      color: #7dffc9;
+      font-size: 1.4rem;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    #lb-close:hover { background: #00d4f0; color: #1a1a2e; }
+
+    .lb-counter {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.8rem;
+      color: #aaa;
+      letter-spacing: 1px;
+    }
+
+    @media (max-width: 600px) {
+      .gallery { padding: 1rem; gap: 12px; }
+      header h1 { font-size: 1.5rem; }
+      .lb-btn { width: 38px; height: 38px; font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📷 Image Gallery</h1>
+</header>
+
+
+
+<div class="gallery" id="gallery">
+
+  <div class="gallery-item" data-category="Anime" data-title="one piece" data-desc="Monkey D. Luffy, also known as Straw Hat Luffy, is a fictional character and the main protagonist of the manga series One Piece">
+    <img src="IMG1.jpg" alt="Forest Path" loading="lazy" />
+    <div class="badge">Anime</div>
+    <div class="overlay"><div class="overlay-text">ONE PIECE<span>Anime</span></div></div>
+  </div>
+
+  <div class="gallery-item" data-category="ANIME" data-title="ONE PIECE" data-desc="Roronoa Zoro, also known as Pirate Hunter  Zoro, is a fictional character in the manga series and media franchise One Piece">
+    <img src="IMG2.jpg" alt="ONE PIECE" loading="lazy" />
+    <div class="badge">Anime</div>
+    <div class="overlay"><div class="overlay-text">ONE PIECE<span>Anime</span></div></div>
+  </div>
+
+  <div class="gallery-item" data-category="MOVIE" data-title="BATMAN" data-desc="JUSTICE LEAGUE">
+    <img src="IMG3.jpg" alt="BATMAN" loading="lazy" />
+    <div class="badge">MOVIE</div>
+    <div class="overlay"><div class="overlay-text">BATMAN<span>MOVIE</span></div></div>
+  </div>
+
+  <div class="gallery-item" data-category="ANIME" data-title="NARUTO" data-desc="Naruto is a Japanese manga series written and illustrated by Masashi Kishimoto. It tells the story of Naruto Uzumaki, a young, socially isolated ninja who seeks recognition from his peers and dreams of becoming the Hokage, the leader of his village.">
+    <img src="IMG4.jpg" alt="NARUTO" loading="lazy" />
+    <div class="badge">Anime</div>
+    <div class="overlay"><div class="overlay-text">NARUTO<span>Anime</span></div></div>
+  </div>
+
+  <div class="gallery-item" data-category="Mythics" data-title="Mahabharat" data-desc="This poster depicts Lord Krishna guiding the warrior Arjuna on the Kurukshetra battlefield, reimagining the Bhagavad Gita's central theme as a choice between fulfilling one's duty  or surrendering to fear and doubt">
+    <img src="IMG5.jpg" alt="Mahabharat" loading="lazy" />
+    <div class="badge">Mythics</div>
+    <div class="overlay"><div class="overlay-text">Mahabharat<span>Mythics</span></div></div>
+  </div>
+
+  <div class="gallery-item" data-category="Mythics" data-title="Shri krishna" data-desc="He is worshipped as the eighth avatar of Vishnu and also as the Supreme God in his own right. He is God of Love and widely revered for his divine qualities of compassion, protection and tenderness.">
+    <img src="IMG6.jpg" alt="Shri krishna" loading="lazy" />
+    <div class="badge">Mythics</div>
+    <div class="overlay"><div class="overlay-text">Shri krishna<span>Mythics</span></div></div>
+  </div>
+
+  <div class="gallery-item" data-category="Mythics" data-title="Shri krishna" data-desc="He is worshipped as the eighth avatar of Vishnu and also as the Supreme God in his own right. He is God of Love and widely revered for his divine qualities of compassion, protection and tenderness.">
+    <img src="IMG7.jpg" alt="Shri krishna" loading="lazy" />
+    <div class="badge">Mythics</div>
+    <div class="overlay"><div class="overlay-text">Shri Krishna<span>Mythics</span></div></div>
+  </div>
+
+  <div class="gallery-item" data-category="Anime" data-title="Bleach" data-desc="Ichigo Kurosaki never asked for the ability to see ghosts -- he was born with the gift. When his family is attacked by a Hollow -- a malevolent lost soul -- Ichigo becomes a Soul Reaper, dedicating his life to protecting the innocent and helping the tortured spirits themselves find peace.">
+    <img src="IMG8.jpg" alt="Bleach" loading="lazy" />
+    <div class="badge">Anime</div>
+    <div class="overlay"><div class="overlay-text">Bleach<span>Anime</span></div></div>
+  </div>
+
+  <div class="gallery-item" data-category="Anime" data-title="Naruto" data-desc="Naruto is a Japanese manga series written and illustrated by Masashi Kishimoto. It tells the story of Naruto Uzumaki, a young, socially isolated ninja who seeks recognition from his peers and dreams of becoming the Hokage, the leader of his village.">
+    <img src="IMG9.jpg" alt="Naruto" loading="lazy" />
+    <div class="badge">Anime</div>
+    <div class="overlay"><div class="overlay-text">Naruto<span>Anime</span></div></div>
+  </div>
+
+  <div class="gallery-item" data-category="Anime" data-title="Big three" data-desc="The Big Three refers to a specific, legendary era in the early 2000s when three massively successful, long-running shōnen anime completely dominated global pop culture and the Weekly Shōnen Jump magazine">
+    <img src="IMG10.jpg" alt="Big three" loading="lazy" />
+    <div class="badge">Anime</div>
+    <div class="overlay"><div class="overlay-text">Big three<span>Anime</span></div></div>
+  </div>
+
+  <div class="gallery-item" data-category="Anime" data-title="Dragon ball" data-desc="A monkey-tailed martial arts prodigy named Goku grows up to defend Earth from increasingly powerful cosmic villains, all while seeking out the seven magical, wish-granting Dragon Ball (manga).">
+    <img src="IMG11.jpg" alt="Dragon ball" loading="lazy" />
+    <div class="badge">Anime</div>
+    <div class="overlay"><div class="overlay-text">Dragon ball<span>Anime</span></div></div>
+  </div>
+
+  <div class="gallery-item" data-category="Anime" data-title="vinland saga" data-desc="When the powerful Viking Floki invades his village and sends orders to kill his father, Thorfinn decides to avenge his death while fulfilling his life-long desire of discovering the land of Vinland.">
+    <img src="IMG13.jpg" alt="vinland saga" loading="lazy" />
+    <div class="badge">Anime</div>
+    <div class="overlay"><div class="overlay-text">vinland saga<span>Anime</span></div></div>
+  </div>
+
+</div>
+
+<div class="lightbox" id="lightbox">
+  <button id="lb-close" aria-label="Close">✕</button>
+  <button class="lb-btn" id="lb-prev" aria-label="Previous">&#8249;</button>
+  <img id="lb-img" src="" alt="" />
+  <div class="lightbox-info">
+    <h3 id="lb-title"></h3>
+    <p id="lb-desc"></p>
+  </div>
+  <button class="lb-btn" id="lb-next" aria-label="Next">&#8250;</button>
+  <div class="lb-counter" id="lb-counter"></div>
+</div>
+
+<script>
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const items = document.querySelectorAll('.gallery-item');
+
+
+  const lightbox  = document.getElementById('lightbox');
+  const lbImg     = document.getElementById('lb-img');
+  const lbTitle   = document.getElementById('lb-title');
+  const lbDesc    = document.getElementById('lb-desc');
+  const lbCounter = document.getElementById('lb-counter');
+  let currentIndex = 0;
+
+  function getVisibleItems() {
+    return [...document.querySelectorAll('.gallery-item:not(.hidden)')];
+  }
+
+  function openLightbox(index) {
+    const visible = getVisibleItems();
+    currentIndex = index;
+    const item = visible[currentIndex];
+    lbImg.src = item.querySelector('img').src;
+    lbImg.alt = item.dataset.title;
+    lbTitle.textContent = item.dataset.title;
+    lbDesc.textContent  = item.dataset.desc;
+    lbCounter.textContent = `${currentIndex + 1} / ${visible.length}`;
+    lightbox.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  function navigate(dir) {
+    const visible = getVisibleItems();
+    currentIndex = (currentIndex + dir + visible.length) % visible.length;
+    const item = visible[currentIndex];
+
+    lbImg.classList.remove('slide-right', 'slide-left');
+    void lbImg.offsetWidth;
+
+    lbImg.src = item.querySelector('img').src;
+    lbImg.alt = item.dataset.title;
+    lbTitle.textContent = item.dataset.title;
+    lbDesc.textContent  = item.dataset.desc;
+    lbCounter.textContent = `${currentIndex + 1} / ${visible.length}`;
+
+    if (dir === 1) {
+      lbImg.classList.add('slide-right');
+    } else {
+      lbImg.classList.add('slide-left');
+    }
+  }
+
+  items.forEach(item => {
+    item.addEventListener('click', () => {
+      const visible = getVisibleItems();
+      const idx = visible.indexOf(item);
+      if (idx !== -1) openLightbox(idx);
+    });
+  });
+
+  document.getElementById('lb-close').addEventListener('click', closeLightbox);
+  document.getElementById('lb-prev').addEventListener('click', () => navigate(-1));
+  document.getElementById('lb-next').addEventListener('click', () => navigate(1));
+
+  lightbox.addEventListener('click', e => {
+    if (e.target === lightbox) closeLightbox();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!lightbox.classList.contains('active')) return;
+    if (e.key === 'ArrowRight') navigate(1);
+    if (e.key === 'ArrowLeft')  navigate(-1);
+    if (e.key === 'Escape')     closeLightbox();
+  });
+</script>
+
+</body>
+</html>

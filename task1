@@ -9,7 +9,7 @@
 
 body {
   font-family: 'Segoe UI', sans-serif;
-  background: #003e42;
+  background: #420000;
   color: #000000;
   min-height: 100vh;
 }
@@ -23,7 +23,7 @@ body {
       font-size: 2.2rem;
       font-weight: 700;
       letter-spacing: 2px;
-      color: #e0aaff;
+      color: #fdfdfd;
     }
 
     header p {
@@ -53,7 +53,7 @@ body {
     }
 
     .filter-btn:hover, .filter-btn.active {
-      background: #03c7ce;
+      background: #c21f1f;
       color: #fff;
     }
 
@@ -222,7 +222,7 @@ body {
     }
 
     .lb-btn:hover {
-      background: #0084ff;
+      background: #ff0000;
       transform: translateY(-50%) scale(1.1);
     }
 
@@ -247,7 +247,7 @@ body {
       transition: all 0.2s;
     }
 
-    #lb-close:hover { background: #00d4f0; color: #1a1a2e; }
+    #lb-close:hover { background: #f00000; color: #1a1a2e; }
 
     .lb-counter {
       position: fixed;
